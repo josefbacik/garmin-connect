@@ -1,7 +1,7 @@
 //! OAuth1 request signing (HMAC-SHA1) for Garmin's token exchange endpoints.
 
 use hmac::{Hmac, Mac};
-use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
+use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use sha1::Sha1;
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -141,10 +141,13 @@ impl OAuth1Signer {
             pct_encode(token_secret)
         );
 
-        let mut mac =
-            Hmac::<Sha1>::new_from_slice(signing_key.as_bytes()).expect("HMAC accepts any key size");
+        let mut mac = Hmac::<Sha1>::new_from_slice(signing_key.as_bytes())
+            .expect("HMAC accepts any key size");
         mac.update(base_string.as_bytes());
-        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, mac.finalize().into_bytes())
+        base64::Engine::encode(
+            &base64::engine::general_purpose::STANDARD,
+            mac.finalize().into_bytes(),
+        )
     }
 }
 

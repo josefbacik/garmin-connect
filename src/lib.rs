@@ -33,8 +33,8 @@ pub use error::{Error, Result};
 pub use tokens::{OAuth1Token, OAuth2Token};
 
 use bytes::Bytes;
-use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, USER_AGENT};
-use reqwest::{multipart, Response, StatusCode};
+use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue, USER_AGENT};
+use reqwest::{Response, StatusCode, multipart};
 use serde::de::DeserializeOwned;
 use std::path::Path;
 
@@ -177,9 +177,10 @@ impl Client {
 
     async fn check_status(response: Response) -> Result<Response> {
         match response.status() {
-            StatusCode::OK | StatusCode::CREATED | StatusCode::ACCEPTED | StatusCode::NO_CONTENT => {
-                Ok(response)
-            }
+            StatusCode::OK
+            | StatusCode::CREATED
+            | StatusCode::ACCEPTED
+            | StatusCode::NO_CONTENT => Ok(response),
             StatusCode::UNAUTHORIZED => Err(Error::NotAuthenticated),
             StatusCode::TOO_MANY_REQUESTS => Err(Error::RateLimited),
             StatusCode::NOT_FOUND => Err(Error::NotFound(response.url().to_string())),

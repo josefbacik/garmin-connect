@@ -3,10 +3,10 @@
 //! Provides browser-based login (to bypass Cloudflare) and OAuth1→OAuth2 token exchange.
 
 use crate::error::{Error, Result};
-use crate::oauth1::{parse_oauth_response, OAuth1Signer, OAuthConsumer, OAuthToken};
+use crate::oauth1::{OAuth1Signer, OAuthConsumer, OAuthToken, parse_oauth_response};
 use crate::tokens::{OAuth1Token, OAuth2Token};
-use reqwest::header::{HeaderValue, CONTENT_TYPE, USER_AGENT};
 use reqwest::Client;
+use reqwest::header::{CONTENT_TYPE, HeaderValue, USER_AGENT};
 use serde::Deserialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -84,10 +84,7 @@ impl SsoClient {
 
     async fn get_oauth1_token(&self, ticket: &str, service_url: &str) -> Result<OAuth1Token> {
         let consumer = self.fetch_oauth_consumer().await?;
-        let base = format!(
-            "https://connectapi.{}/oauth-service/oauth/",
-            self.domain
-        );
+        let base = format!("https://connectapi.{}/oauth-service/oauth/", self.domain);
         let url = format!(
             "{}preauthorized?ticket={}&login-url={}&accepts-mfa-tokens=true",
             base, ticket, service_url
@@ -129,8 +126,7 @@ impl SsoClient {
             .clone();
         let mfa_token = params.get("mfa_token").cloned();
 
-        let mut token =
-            OAuth1Token::new(oauth_token, oauth_token_secret).with_domain(&self.domain);
+        let mut token = OAuth1Token::new(oauth_token, oauth_token_secret).with_domain(&self.domain);
         if let Some(mfa) = mfa_token {
             token = token.with_mfa(mfa, None);
         }
@@ -159,10 +155,7 @@ impl SsoClient {
 
         let mut form_params: Vec<(String, String)> = Vec::new();
         if is_login {
-            form_params.push((
-                "audience".into(),
-                "GARMIN_CONNECT_MOBILE_ANDROID_DI".into(),
-            ));
+            form_params.push(("audience".into(), "GARMIN_CONNECT_MOBILE_ANDROID_DI".into()));
         }
         if let Some(ref mfa) = oauth1.mfa_token {
             form_params.push(("mfa_token".into(), mfa.clone()));
@@ -175,7 +168,10 @@ impl SsoClient {
             .post(&url)
             .header(USER_AGENT, MOBILE_USER_AGENT)
             .header("Authorization", auth_header)
-            .header(CONTENT_TYPE, HeaderValue::from_static("application/x-www-form-urlencoded"))
+            .header(
+                CONTENT_TYPE,
+                HeaderValue::from_static("application/x-www-form-urlencoded"),
+            )
             .form(&form_params)
             .send()
             .await?;
@@ -189,9 +185,10 @@ impl SsoClient {
             )));
         }
 
-        let mut token: OAuth2Token = response.json().await.map_err(|e| {
-            Error::invalid_response(format!("Failed to parse OAuth2 token: {}", e))
-        })?;
+        let mut token: OAuth2Token = response
+            .json()
+            .await
+            .map_err(|e| Error::invalid_response(format!("Failed to parse OAuth2 token: {}", e)))?;
 
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
